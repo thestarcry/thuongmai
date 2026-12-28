@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ABC Trips • Triển khai bản cập nhật 1.1.0</title>
+<style>
+:root{--blue:#102d53;--red:#c71530;--ink:#213753;--line:#dce4ed;--sub:#5a6d87;--ice:#f1f6fc}
+*{box-sizing:border-box}html{scroll-padding-top:22px}body{margin:0;background:linear-gradient(90deg,#f4f7fb calc(50% - 310px),white 0);font:16px/1.66 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--ink)}
+a{color:#075da7;text-underline-offset:3px}a:hover{color:var(--red)}
+#top{height:4px;background:linear-gradient(90deg,var(--red) 25%,var(--blue) 25%)}
+.shell{max-width:1220px;margin:auto;display:grid;grid-template-columns:300px minmax(0,1fr)}
+aside{padding:22px 23px;position:sticky;top:0;align-self:start;height:100vh;overflow:auto;background:#f4f7fb;border-right:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:14px;margin:0 0 20px}.brand img{display:block;width:86px;height:66px;object-fit:cover;border-radius:13px;background:white;border:1px solid var(--line)}
+.brand strong{font-size:20px;color:var(--blue);letter-spacing:-.6px}.brand small{font-size:12px;display:block;color:var(--sub)}
+button,summary{font:inherit;cursor:pointer}button{font-weight:650;background:white;color:var(--blue);border:1px solid #cbd7e5;border-radius:9px;font-size:13px;padding:8px 13px}
+button:hover{border-color:var(--blue)}summary{font-size:11px;text-transform:uppercase;letter-spacing:1.8px;color:#576883;font-weight:750;margin-bottom:10px}nav{margin:0 -9px 18px}
+nav a{display:flex;gap:10px;align-items:baseline;text-decoration:none;color:#314563;font-size:14px;padding:9px 10px;line-height:1.38;border-radius:8px}
+nav b{font:600 12px/1.65 ui-monospace,monospace;color:#7889a0}nav a.active,nav a:hover{background:#e3ecf8;color:#0a3567}nav a.active b,nav a:hover b{color:var(--red)}nav a.active{font-weight:650}
+main{padding:52px 46px 85px 58px;min-width:0;background:white;overflow-wrap:anywhere}
+.eyebrow{color:var(--red);font-size:12px;font-weight:750;letter-spacing:1.9px;text-transform:uppercase}
+h1,h2,h3{line-height:1.21;color:var(--blue);text-wrap:balance}
+h1{font-size:clamp(34px,4.7vw,54px);letter-spacing:-1.9px;margin:13px 0 19px}
+.lead{font-size:18px;color:#415673;line-height:1.65}.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:26px 0 40px}
+.quick a{color:var(--blue);border-radius:12px;background:var(--ice);padding:15px 16px;text-decoration:none;display:flex;flex-direction:column;font-size:14px;font-weight:700;border:1px solid #e1e9f3}
+.quick small{color:#5a708d;font-size:12px;font-weight:500}.quick a:nth-child(2){background:var(--blue);color:white;border-color:var(--blue)}.quick a:nth-child(2) small{color:#c4d7eb}.quick a:hover{border-color:#8097b3}
+section{padding-top:33px;margin-top:44px;border-top:1px solid var(--line)}
+h2{margin:0 0 24px;font-size:28px;letter-spacing:-.75px;display:flex;gap:13px;align-items:baseline}
+h2 span{font-size:19px;color:var(--red);font-weight:650;letter-spacing:0}
+h3{font-size:20px;letter-spacing:-.25px;margin:31px 0 12px}p{margin:14px 0}li+li{margin-top:10px}li::marker{font-weight:bold;color:#194b7c}ol,ul{padding-left:26px}
+strong{color:var(--blue)}blockquote{margin:22px 0;padding:6px 21px;border-left:4px solid #d7213e;background:#fff4f4;border-radius:0 11px 11px 0;font-size:15px}
+code{font: .9em/1.56 ui-monospace,"SFMono-Regular",Consolas,monospace;background:#eef3f9;color:#113f6b;border-radius:5px;padding:2px 4px}
+pre{padding:44px 20px 17px;margin:0;overflow:auto;font-size:15.5px}
+pre code{color:#f7fafd;background:transparent;padding:0}.example{position:relative;background:#102743;border-radius:12px;margin:21px 0}
+.example button{position:absolute;right:12px;top:9px;font-size:11px;border:1px solid #445d7a;background:#1c395a;color:white;padding:4px 9px}
+.example span{position:absolute;top:12px;left:20px;font:600 11px/1.6 ui-monospace,monospace;letter-spacing:1px;color:#9fc7ed;text-transform:uppercase}
+.flow{overflow:auto;border:1px solid var(--line);border-radius:12px;margin:20px 0}
+table{border-collapse:collapse;width:100%;line-height:1.55;font-size:14.5px}
+th,td{padding:13px 15px;vertical-align:top;text-align:left;border-bottom:1px solid var(--line)}
+th{background:var(--ice);color:var(--blue)}td:first-child{font-weight:600;min-width:140px}tr:last-child td{border-bottom:0}
+.end{display:flex;justify-content:space-between;gap:10px;margin-top:48px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--sub)}
+@media(max-width:1000px){.shell{grid-template-columns:245px minmax(0,1fr)}aside{padding:17px}main{padding:33px 25px}.brand{gap:9px}.brand img{width:70px;height:55px}.quick{gap:7px}}
+@media(max-width:780px){body{background:white}.shell{display:block}aside{position:static;height:auto;overflow:visible;padding:12px 19px;border:none;border-bottom:1px solid var(--line)}.brand{margin-bottom:8px}.brand strong{font-size:18px}.brand small{font-size:11px}summary{margin:0;padding:8px 0}nav{margin:8px -8px}aside>button{position:absolute;top:26px;right:18px;font-size:12px}main{padding:29px 18px}h1{letter-spacing:-1px}.lead{font-size:16px}.quick{display:flex;flex-direction:column;margin-bottom:25px}.quick a{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px}h2{font-size:23px}section{margin-top:26px;padding-top:26px}h3{font-size:18px}th,td{padding:10px;font-size:13.5px}td:first-child{min-width:94px}th:nth-child(3),td:nth-child(3){min-width:170px}li{padding:0}pre{font-size:14px}}
+@page{margin:16mm}
+@media print{body{background:white;font-size:10.5pt}.shell,main{display:block;padding:0}aside,.quick,.example button,.example span,#top,.end{display:none}.lead{font-size:11pt}h1{font-size:25pt}h2{font-size:18pt}h3{font-size:14pt}h2,h3{break-after:avoid}section{margin-top:20px;padding-top:20px}blockquote,tr,.example{break-inside:avoid}td,th{font-size:9pt;padding:6px}.flow{overflow:visible}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:9px;overflow:visible}pre code{color:#112b45;font-size:9pt}.example{background:#eff4f8;border:1px solid #dae5f2}}
+</style>
+<div id="top"></div>
+<div class="shell">
+<aside>
+<div class="brand"><img alt="ABC Trips" src="data:image/webp;base64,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"><div><strong>ABC Trips</strong><small>Ứng dụng đặt xe · 1.1.0</small></div></div>
+<details open><summary>12 mục hướng dẫn</summary><nav><a href="#m01"><b>01</b><span>Xác nhận bản cập nhật</span></a><a href="#m02"><b>02</b><span>Quyền định vị và thông báo</span></a><a href="#m03"><b>03</b><span>Đưa mã lên GitHub</span></a><a href="#m04"><b>04</b><span>Đăng ký Firebase và thiết lập APNs</span></a><a href="#m05"><b>05</b><span>Cài một tệp PHP lên abc.vn</span></a><a href="#m06"><b>06</b><span>Gửi tin và chạm để mở ứng dụng</span></a><a href="#m07"><b>07</b><span>Kết nối Codemagic</span></a><a href="#m08"><b>08</b><span>Ký iOS trên Codemagic</span></a><a href="#m09"><b>09</b><span>Gửi bản cập nhật lên Apple</span></a><a href="#m10"><b>10</b><span>Mở ứng dụng từ liên kết abc.vn</span></a><a href="#m11"><b>11</b><span>Kiểm tra trước khi giao cho khách</span></a><a href="#m12"><b>12</b><span>Tệp cần biết và tài liệu</span></a></nav></details>
+<button onclick="window.print()">In / Lưu PDF</button>
+</aside>
+<main>
+<div class="eyebrow">Flutter &nbsp; / &nbsp; Android + iOS</div>
+<h1>Cập nhật ABC Trips 1.1.0</h1>
+<div class="lead"><p>Bản cập nhật cho ứng dụng ABC Trips đã phát hành của PROFAST. Website mở trong app là <a href="https://abc.vn/taxi.html">abc.vn/taxi.html</a>. Mục 01–03 giải thích cách đưa mã lên kho, mục 04–07 cấu hình nhận và gửi thông báo, mục 08–10 hướng dẫn ký bản iOS và đưa lên App Store Connect.</p></div>
+<div class="quick"><a href="#m03">GitHub<small>Đưa mã lên kho ↗</small></a><a href="#m05">Gửi thông báo<small>PHP 5.6 trên abc.vn ↗</small></a><a href="#m07">Codemagic<small>Đưa lên TestFlight ↗</small></a></div>
+<section id="m01"><h2><span>01</span>Xác nhận bản cập nhật</h2><div class="flow"><table>
+<thead>
+<tr>
+<th>Hạng mục</th>
+<th>Giá trị cần dùng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kho mã trong ảnh</td>
+<td><a href="https://github.com/thestarcry/thuongmai">thestarcry/thuongmai</a> · nhánh <code>master</code> · kho công khai</td>
+</tr>
+<tr>
+<td>Codemagic</td>
+<td><strong>Applications → thuongmai → Finish build setup</strong></td>
+</tr>
+<tr>
+<td>Ứng dụng hiện có</td>
+<td><a href="https://apps.apple.com/vn/app/abc-trips/id6802664188">ABC Trips</a> · Apple ID <code>6802664188</code> · bản 1.0</td>
+</tr>
+<tr>
+<td>Bundle ID iOS</td>
+<td><code>com.abc.trips</code> theo tra cứu Apple. Dùng đúng App ID cũ và cùng Apple Team khi ký</td>
+</tr>
+<tr>
+<td>Android</td>
+<td><code>vn.abc.trips</code> theo dự án trước. Nếu từng phát hành Android, xác minh mã gói và khóa ký cũ trước khi cập nhật</td>
+</tr>
+<tr>
+<td>Phiên bản mới</td>
+<td><code>1.1.0</code>. Codemagic đọc số build hiện tại từ Apple và cộng 1</td>
+</tr>
+<tr>
+<td>Công cụ</td>
+<td>Flutter 3.38.9, Dart 3.10.8, Android API 24 trở lên và iOS 15 trở lên. Dựng bản iOS trên máy Mac của Codemagic</td>
+</tr>
+</tbody>
+</table></div>
+<p>Mở <a href="https://appstoreconnect.apple.com/apps">App Store Connect</a> → <strong>ABC Trips → General → App Information</strong>, kiểm tra mục Bundle ID và Apple ID. Đối chiếu với <a href="https://itunes.apple.com/lookup?id=6802664188&amp;country=vn">bản ghi công khai của Apple</a>. Nếu thông tin trên tài khoản của anh khác bảng, tạm dừng bước ký và kiểm tra lại Team. Không tạo ứng dụng iOS mới để cập nhật bản 1.0.</p>
+<p><strong>Thứ tự làm nhanh</strong></p>
+<ol>
+<li>Giải nén mã, đưa <strong>nội dung bên trong</strong> thư mục <code>abc_trips</code> vào gốc GitHub. Chạy workflow <strong>01</strong> trước để kiểm tra mã, chưa cần khóa.</li>
+<li>Đăng ký hai ứng dụng trong cùng một dự án Firebase. Nạp khóa APNs vào Firebase. Chuẩn bị hai biến cấu hình ứng dụng cho Codemagic.</li>
+<li>Đặt tệp PHP ở abc.vn và khóa máy chủ bên ngoài public_html. Thử chức năng <strong>Kiểm tra cấu hình</strong>.</li>
+<li>Cấu hình ký bản Android nội bộ hoặc iOS. Cài bản Android từ workflow <strong>02</strong> hay bản iPhone qua TestFlight từ workflow <strong>03</strong>.</li>
+<li>Bật nhận thông báo và công tắc <strong>Nhận tin thử từ quản trị viên</strong> trên một máy. Chỉ sau khi kiểm tra xong mới gửi chung.</li>
+<li>Khi TestFlight ổn định, vào App Store Connect gửi phiên bản 1.1.0 cho Apple xét duyệt. Không có bước tự động công khai ứng dụng.</li>
+</ol>
+<blockquote>
+<p>Người đang cài bản cũ 1.0 cần cập nhật lên bản có chức năng nhận tin và đăng ký thành công. Việc đưa PHP lên website không tự thay đổi mã ứng dụng đã phát hành.</p>
+</blockquote></section>
+<section id="m02"><h2><span>02</span>Quyền định vị và thông báo</h2><p><strong>Bản nội bộ</strong> kiểm tra riêng dịch vụ định vị của điện thoại, quyền vị trí của ứng dụng và quyền nhận thông báo. Nếu thiếu một mục, màn hình đặt xe được giữ lại sau màn hình quyền. Người dùng có thể mở Cài đặt, cho phép rồi bấm <strong>Kiểm tra lại</strong>. Trên Android 8 trở lên, kênh <strong>Chuyến xe</strong> cũng cần được bật. App kiểm tra khi khởi động, quay lại từ nền, mở liên kết và vào trang đăng nhập taxi. Quyền khi sử dụng là đủ. Không cần định vị nền.</p>
+<p><strong>Bản App Store</strong> kiểm tra quyền, nêu lý do và có nút <strong>Tiếp tục đặt xe</strong>. Khách từ chối vẫn được nhập địa chỉ. Chỉ tính năng lấy điểm đón hiện tại cần vị trí và chỉ chức năng nhận tin cần thông báo. Quy tắc <a href="https://developer.apple.com/app-store/review/guidelines/">Apple 4.5.4 và 5.1.1</a> cấm yêu cầu khách bật thông báo hoặc dịch vụ vị trí mới dùng được app. Với chế độ cửa hàng, mã nguồn luôn ưu tiên lựa chọn của khách kể cả khi vô tình truyền cờ bắt buộc. Không thay đổi cách xử lý này sau khi được duyệt.</p>
+<div class="flow"><table>
+<thead>
+<tr>
+<th>Bản dựng</th>
+<th>Hai quyền</th>
+<th>Thông báo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GitHub Actions và <code>flutter run</code> Android mặc định</td>
+<td>Bắt buộc</td>
+<td>Thử cục bộ, chưa nhận tin PHP</td>
+</tr>
+<tr>
+<td>Codemagic 01</td>
+<td>Cho phép bỏ qua</td>
+<td>Kiểm tra iOS Simulator, không dùng khóa</td>
+</tr>
+<tr>
+<td>Codemagic 02</td>
+<td>Bắt buộc trên Android nội bộ</td>
+<td>Firebase thật khi đã cấu hình</td>
+</tr>
+<tr>
+<td>Codemagic 03</td>
+<td>Cho phép bỏ qua trên iOS</td>
+<td>Firebase thật qua APNs</td>
+</tr>
+<tr>
+<td>iPhone thử nội bộ do anh ký phát triển</td>
+<td>Có thể bật bắt buộc bằng cờ riêng</td>
+<td>Cần đúng cấu hình Firebase và APNs Development</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nếu cần thử trên iPhone nội bộ, dùng trên Mac với thiết bị đã đăng ký trong Apple Developer, đúng nhóm ký phát triển và plist từ mục 04. Lệnh dưới đây chỉ dành cho phát triển nội bộ.</p>
+<pre><code class="language-bash">flutter pub get
+python3 tool/firebase_config.py ios
+(cd ios &amp;&amp; pod install --repo-update)
+flutter run --dart-define=ABC_REQUIRE_BOTH=true --dart-define=ABC_PUSH=true
+</code></pre>
+<p>Đặt biến <code>ABC_FIREBASE_PROJECT</code> trước khi chạy lệnh Python. Tệp plist có thể đặt trực tiếp trong <code>ios/Runner</code> hoặc khai báo biến Base64. Công cụ tự thêm tham chiếu plist vào Copy Bundle Resources. Dùng bản sao làm việc riêng khi thử để tránh commit thay đổi tạm của Xcode vào nhánh gốc. Nếu cần bản Android cho cửa hàng công khai, dùng <code>--dart-define=ABC_STORE=true</code> để cho khách nhập địa chỉ thủ công.</p>
+<p>Cấp quyền hệ điều hành và đăng ký kênh Firebase là hai bước khác nhau. Nếu đã cấp quyền qua Cài đặt hoặc đã từng tắt đăng ký, vào <strong>Thông báo → Bật thông báo</strong> hoặc <strong>Đồng bộ lại</strong> và xem trạng thái. Khi Firebase lỗi, app vẫn cho khách dùng website sau khi thỏa điều kiện quyền của bản đang cài.</p></section>
+<section id="m03"><h2><span>03</span>Đưa mã lên GitHub</h2><p>Trong ảnh, kho đang có README và nhánh master. Giải nén ZIP trước. <strong>Ngay tại trang đầu kho</strong> cần thấy <code>pubspec.yaml</code>, <code>codemagic.yaml</code>, <code>lib</code>, <code>android</code>, <code>ios</code>, <code>website</code>, <code>tool</code> và <code>.github/workflows/flutter.yml</code>. Nếu chỉ có tệp ZIP hoặc một thư mục abc_trips ở ngoài, Codemagic sẽ không tìm thấy cấu hình gốc.</p>
+<h3>Cách dễ trên Windows bằng GitHub Desktop</h3>
+<ol>
+<li>Đăng nhập <a href="https://desktop.github.com/">GitHub Desktop</a>. Chọn <strong>File → Clone repository → URL</strong>, dán <code>https://github.com/thestarcry/thuongmai.git</code>. Chọn thư mục trống. Kiểm tra đúng nhánh <code>master</code> và bấm <strong>Fetch origin</strong>.</li>
+<li>Tạo nhánh mới <code>abc-trips-1-1</code> từ master để giữ bản hiện tại. Mở thư mục kho qua <strong>Repository → Show in Explorer</strong>. Bật <strong>View → Show → Hidden items</strong>.</li>
+<li>Sao chép toàn bộ tệp bên trong thư mục abc_trips đã giải nén sang kho. Giữ nguyên thư mục <strong>.git</strong> của kho. Đối chiếu README trước khi thay. Đừng sao chép các khóa Firebase hay khóa ký vào kho.</li>
+<li>Kiểm tra <strong>Changes</strong>. Phải có <code>.github/workflows/flutter.yml</code>, <code>.gitignore</code>, <code>.metadata</code>, <code>website/.well-known</code>, hai thư mục native và <code>android/gradle/wrapper/gradle-wrapper.jar</code>. Hãy giữ tệp wrapper vì đó là thành phần dựng Android.</li>
+<li>Gõ mô tả <strong>Cập nhật ABC Trips 1.1.0</strong>, chọn <strong>Commit to abc-trips-1-1 → Publish branch → Create Pull Request</strong>. Chọn nhánh đích master. Kiểm tra kết quả Actions rồi hợp nhất. Có thể lưu ZIP dự phòng trước khi hợp nhất.</li>
+</ol>
+<h3>Cách dùng Git Bash trên Windows hoặc Terminal</h3>
+<p>Ví dụ đứng ở thư mục chứa bản giải nén abc_trips và chưa clone kho này. Nếu kho đã có trên máy, chuyển đến kho và kiểm tra thay đổi cục bộ trước. Không chạy lệnh ép ghi đè lịch sử.</p>
+<pre><code class="language-bash">git clone https://github.com/thestarcry/thuongmai.git
+cd thuongmai
+git switch master
+git pull --ff-only
+git switch -c abc-trips-1-1
+cp -R ../abc_trips/. .
+git add .
+git update-index --chmod=+x android/gradlew
+git diff --cached --stat
+git status --short
+</code></pre>
+<p>Chỉ thực hiện phần sau khi đã kiểm tra danh sách tệp. Nếu thấy <code>.p8</code>, <code>.p12</code>, <code>.jks</code>, <code>admin.hash</code>, <code>firebase-admin.json</code> hay plist của Firebase thì dừng và gỡ các tệp đó khỏi vùng chuẩn bị commit. Kho trong ảnh công khai. Nếu khóa từng bị đẩy lên mạng, thu hồi khóa đó và cấp mới.</p>
+<pre><code class="language-bash">git commit -m &quot;ABC Trips 1.1.0 - Flutter, notifications and CI&quot;
+git push -u origin abc-trips-1-1
+</code></pre>
+<p>Trên GitHub, mở pull request vào master. Trong <strong>Actions → ABC Trips CI</strong>, kiểm tra tác vụ Flutter và PHP. Tệp workflow chạy khi có pull request, push vào master hoặc main, hoặc khi bấm <strong>Run workflow</strong> sau khi đã đưa workflow vào nhánh mặc định. Khi chạy đạt, vào mục <strong>Artifacts</strong> tải APK Android ARM64 thử cục bộ. GitHub không giữ khóa của dịch vụ gửi tin. Không dùng APK debug này để kiểm tra nhận tin PHP.</p></section>
+<section id="m04"><h2><span>04</span>Đăng ký Firebase và thiết lập APNs</h2><h3>Anh cần những tài khoản và khóa nào?</h3>
+<div class="flow"><table>
+<thead>
+<tr>
+<th>Thành phần</th>
+<th>Dùng để làm gì</th>
+<th>Nơi cất</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tài khoản Google và dự án Firebase</td>
+<td>Chuyển tin Android và iOS qua FCM</td>
+<td><a href="https://console.firebase.google.com/">Firebase Console</a></td>
+</tr>
+<tr>
+<td><code>GoogleService-Info.plist</code></td>
+<td>Cấu hình client iOS, Bundle ID <code>com.abc.trips</code></td>
+<td>Biến bảo mật Codemagic <code>ABC_IOS_PLIST_B64</code></td>
+</tr>
+<tr>
+<td><code>google-services.json</code></td>
+<td>Cấu hình client Android, gói <code>vn.abc.trips</code></td>
+<td>Biến bảo mật <code>ABC_ANDROID_JSON_B64</code></td>
+</tr>
+<tr>
+<td>Khóa Apple Push Notifications <code>.p8</code></td>
+<td>Firebase chuyển tin sang iPhone</td>
+<td>Apple Developer → Firebase Cloud Messaging</td>
+</tr>
+<tr>
+<td>JSON tài khoản dịch vụ</td>
+<td>PHP tạo OAuth 2.0 để gọi FCM HTTP v1</td>
+<td>Bên ngoài public_html trên hosting</td>
+</tr>
+<tr>
+<td>Khóa App Store Connect API <code>.p8</code></td>
+<td>Codemagic xác thực với App Store Connect</td>
+<td>Tích hợp Codemagic <code>ABC_TRIPS_ASC</code></td>
+</tr>
+<tr>
+<td>Chứng thư Apple Distribution và provisioning profile</td>
+<td>Ký ứng dụng iPhone</td>
+<td>Code signing identities của Codemagic</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Hai tệp .p8 có nhiệm vụ khác nhau</strong>. Khóa APNs đi vào Firebase. Khóa App Store Connect API đi vào Codemagic. Giữ bản sao an toàn ngay khi Apple cho tải. Không cần mua SMS, đăng ký OneSignal, lấy khóa Web Push hay dán khóa bí mật vào Dart.</p>
+<h3>Tạo dự án Google</h3>
+<ol>
+<li>Mở Firebase Console. Nếu ứng dụng cũ đã có dự án Firebase thuộc anh, ưu tiên kiểm tra và dùng lại. Nếu chưa có, tạo một dự án cho ABC Trips. Analytics có thể bỏ qua nếu chưa dùng. Mở bánh răng <strong>Project settings → General</strong>. Ghi lại <strong>Project ID</strong>, phân biệt với Project number và tên hiển thị.</li>
+<li>Chọn <strong>Add app → Apple</strong>, nhập đúng <code>com.abc.trips</code>, thêm Apple ID <code>6802664188</code> nếu biểu mẫu yêu cầu. Tải <code>GoogleService-Info.plist</code>. Nếu đã có cùng Bundle ID, tải lại tệp của bản ghi đang có.</li>
+<li>Trong cùng dự án đăng ký Android với <code>vn.abc.trips</code>. Tải <code>google-services.json</code>. Kiểm tra giá trị <code>project_id</code> khớp <code>PROJECT_ID</code> của iOS. Không đưa hai tệp cấu hình client lên thư mục website.</li>
+<li>Mở <a href="https://console.cloud.google.com/apis/library/fcm.googleapis.com">Google Cloud → Firebase Cloud Messaging API</a>, chọn đúng dự án và bấm <strong>Enable</strong> nếu chưa bật. Kiểm tra tại Firebase → Project settings → Cloud Messaging, mục <strong>Firebase Cloud Messaging API (V1)</strong>.</li>
+<li>Mở <a href="https://developer.apple.com/account/resources/identifiers/list">Apple Developer → Identifiers</a>, tìm đúng App ID hiện hữu <strong>com.abc.trips</strong>. Bật <strong>Push Notifications</strong> và <strong>Associated Domains</strong>. Lưu thay đổi. Sau khi thêm quyền, tạo lại hồ sơ provisioning cho ứng dụng.</li>
+<li>Trong Apple Developer → <strong>Keys</strong>, dùng khóa APNs đúng phạm vi hoặc tạo khóa mới có quyền <strong>Apple Push Notifications service</strong>. Ghi Key ID, Team ID của nhóm và tải .p8. Cần cấu hình <strong>Production</strong> cho TestFlight và App Store. Bản phát triển trực tiếp cần Development. Nếu khóa tách môi trường, tải đúng từng khóa lên từng mục của Firebase.</li>
+<li>Firebase → <strong>Project settings → Cloud Messaging → Apple app configuration</strong>. Chọn đúng app iOS, mục <strong>APNs Authentication Key → Upload</strong>, nhập Key ID và Team ID rồi lưu. iOS đã có quyền nền Remote notifications, Background fetch và cấu hình APNs trong mã nguồn.</li>
+</ol>
+<h3>Tạo khóa gửi cho PHP</h3>
+<ol>
+<li>Mở <a href="https://console.cloud.google.com/iam-admin/serviceaccounts">Google Cloud IAM → Service Accounts</a>, chọn cùng dự án. Tạo tài khoản riêng, chẳng hạn <code>abc-trips-sender</code>.</li>
+<li>Cấp quyền gửi trong dự án đích. Vai trò <strong>Firebase Cloud Messaging API Admin</strong> có mã <code>roles/firebasecloudmessaging.admin</code> và quyền <code>cloudmessaging.messages.create</code>. Không cấp Owner.</li>
+<li>Vào tài khoản vừa tạo → <strong>Keys → Add key → Create new key → JSON</strong>. Tải về, đổi tên thành <code>firebase-admin.json</code>. Tệp máy chủ phải có <code>type=service_account</code>, <code>client_email</code>, <code>project_id</code> và <code>private_key</code>.</li>
+<li>Đưa JSON này tới mục 05 bằng kênh an toàn. Nếu tổ chức cấm tạo khóa dịch vụ, cần người quản trị cung cấp cơ chế gửi bằng danh tính dịch vụ được phép. Không tắt chính sách của tổ chức để thử.</li>
+</ol></section>
+<section id="m05"><h2><span>05</span>Cài một tệp PHP lên abc.vn</h2><p><strong>Gửi thông báo chung chỉ cần một tệp chương trình</strong> là <code>abc-thong-bao.php</code> đã có trong thư mục <code>website</code>. Khóa JSON và mã băm mật khẩu là dữ liệu bí mật riêng. PHP tự tạo mã OAuth ngắn hạn mỗi lần gửi. Không cần triển khai thư mục push-api, Composer hoặc cơ sở dữ liệu cho chức năng gửi chung.</p>
+<blockquote>
+<p>PHP 5.6 đã hết hỗ trợ bảo mật. Tệp giữ cú pháp PHP 5.6 theo yêu cầu. Nên cho riêng đường dẫn quản trị chạy PHP 8 đang được hỗ trợ nếu hosting cho phép. Nếu vẫn dùng 5.6, ưu tiên chạy dòng lệnh. Bảo vệ trang quản trị thêm bằng giới hạn IP hoặc xác thực của máy chủ và giới hạn số lần thử. Tuyệt đối không để JSON tài khoản dịch vụ trong thư mục công khai.</p>
+</blockquote>
+<h3>Đặt đúng vị trí</h3>
+<p>Ví dụ trên hosting cPanel với tài khoản là USER. Thay USER bằng tên thực tế của anh. Nếu public_html là gốc của abc.vn, sau khi cài xong cần có ba tệp sau.</p>
+<div class="flow"><table>
+<thead>
+<tr>
+<th>Đường dẫn</th>
+<th>Đặc điểm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/home/USER/public_html/abc-thong-bao.php</code></td>
+<td>Tệp duy nhất được gọi từ web. Mở <code>https://abc.vn/abc-thong-bao.php</code></td>
+</tr>
+<tr>
+<td><code>/home/USER/abc-trips-private/firebase-admin.json</code></td>
+<td>Tệp máy chủ ở mục 04. Chỉ PHP của anh được đọc</td>
+</tr>
+<tr>
+<td><code>/home/USER/abc-trips-private/admin.hash</code></td>
+<td>Chỉ lưu mã băm của mật khẩu trang quản trị. Tạo ở bước kế tiếp</td>
+</tr>
+</tbody>
+</table></div>
+<ol>
+<li>Trong File Manager, tạo thư mục <code>abc-trips-private</code> <strong>bên cạnh</strong> public_html. Nếu hosting dùng cấu trúc khác, đặt biến môi trường <code>ABC_PRIVATE_DIR</code> trỏ tuyệt đối tới thư mục bí mật nằm ngoài tất cả các website. PHP mặc định tìm thư mục này ở cấp trên của thư mục chứa tệp PHP.</li>
+<li>Tải JSON lên thư mục bí mật. Dùng quyền 0700 cho thư mục, 0600 cho hai tệp riêng nếu PHP chạy cùng tài khoản. Nếu chạy bằng user khác, chỉ cấp quyền đọc cho đúng nhóm dịch vụ. Không dùng 0777. Kiểm tra giới hạn open_basedir với nhà cung cấp hosting.</li>
+<li>Tải <code>website/abc-thong-bao.php</code> lên gốc abc.vn. Nếu tải tệp PHP rời trong tin nhắn, đó là cùng mã nguồn. Không cần tải cả hai lần.</li>
+<li>Bật các phần mở rộng PHP <code>curl</code>, <code>openssl</code>, <code>json</code>, <code>hash</code>, <code>session</code>. Kiểm tra PHP có quyền ghi phiên, máy chủ có giờ chính xác, IPv4 hoặc IPv6 đi được qua HTTPS tới <code>oauth2.googleapis.com</code> và <code>fcm.googleapis.com</code>. Cần TLS hiện hành và CA hợp lệ, không tắt xác minh SSL.</li>
+</ol>
+<h3>Tạo mật khẩu một lần</h3>
+<p>Mở Terminal trong hosting hoặc SSH. Chạy từ thư mục chứa PHP.</p>
+<pre><code class="language-bash">cd /home/USER/public_html
+php -v
+php -m
+php -l abc-thong-bao.php
+php abc-thong-bao.php init
+</code></pre>
+<p>Chương trình tạo mật khẩu ngẫu nhiên, ghi mã băm vào <code>admin.hash</code> và chỉ hiển thị mật khẩu một lần. Lưu ngay vào trình quản lý mật khẩu. Tệp không tự ghi đè mật khẩu đang có. Khi cần đổi, chuyển mã băm cũ tới vị trí riêng an toàn, chạy lại init rồi kiểm tra đăng nhập. Nếu CLI và PHP-FPM dùng hai tài khoản khác nhau, bảo đảm PHP-FPM đọc được tệp mới.</p>
+<p><strong>Nếu hosting không có Terminal</strong>, dùng máy cá nhân có PHP và OpenSSL. Tạo một thư mục làm việc, bên trong có hai thư mục cạnh nhau là <code>public_html</code> và <code>abc-trips-private</code>. Chép PHP vào public_html. Mở terminal ở đó rồi chạy <code>php abc-thong-bao.php init</code>, lưu mật khẩu, tải <strong>chỉ admin.hash</strong> vừa tạo lên thư mục riêng trên hosting. Không cần chép khóa Google xuống máy để làm bước này.</p>
+<h3>Xác nhận cài đặt</h3>
+<p>Truy cập <a href="https://abc.vn/abc-thong-bao.php">trang quản trị dự kiến</a> sau khi tải lên. Nếu thấy mã PHP dạng văn bản hoặc trình duyệt tải mã về, gỡ tệp khỏi web và sửa bộ xử lý PHP. Loại đường dẫn này ra khỏi cache CMS, proxy và CDN. Nếu website có proxy HTTPS, cấu hình máy chủ gốc nhận đúng trạng thái HTTPS từ proxy đáng tin cậy. Không tắt kiểm tra HTTPS trong PHP.</p>
+<p>Nhập mật khẩu, bấm <strong>Kiểm tra cấu hình · Không gửi</strong>. Kết quả cần thấy là <strong>FCM đã xác thực yêu cầu thử. Chưa gửi thông báo.</strong> Lệnh tương đương qua Terminal là <code>php abc-thong-bao.php check</code>. Bước này kiểm tra quyền gọi Google. Để kiểm tra đường truyền tới iPhone cần cài đúng ứng dụng và làm mục 06 sau khi hoàn tất mục 07–09.</p></section>
+<section id="m06"><h2><span>06</span>Gửi tin và chạm để mở ứng dụng</h2><h3>Gửi cho một nhóm máy thử trước</h3>
+<ol>
+<li>Cài bản Android workflow 02 hoặc iPhone TestFlight workflow 03. Kết nối Internet, mở ứng dụng ít nhất một lần. Bấm <strong>Bật thông báo</strong> và đồng ý với hệ điều hành.</li>
+<li>Bấm chuông <strong>Thông báo</strong>. Nếu trạng thái chưa đồng bộ, bấm <strong>Bật thông báo</strong> hoặc <strong>Đồng bộ lại</strong>. Đợi dòng <strong>Đã đăng ký nhận thông báo chung từ ABC Trips</strong>. Bật <strong>Nhận tin thử từ quản trị viên</strong> trên các máy kiểm tra. Công tắc hiện sau khi đăng ký nhóm thành công.</li>
+<li>Trên trang quản trị, điền tiêu đề, nội dung, chọn <strong>Trang taxi</strong> hoặc <strong>Đặt xe</strong>, nhập mật khẩu và bấm <strong>Gửi đến nhóm máy thử</strong>. Nếu mới bật công tắc, đợi đăng ký được Firebase xử lý trước khi thử lại.</li>
+<li>Thử khi app ở tiền cảnh, khi về màn hình chính và khi app không còn mở bình thường. Chạm tin để mở ứng dụng và chuyển tới đường dẫn đã chọn. Bản nội bộ còn thiếu quyền sẽ hiện màn hình kiểm tra trước khi cho sử dụng. Tránh dùng lệnh Buộc dừng trên Android khi kiểm tra nhận nền.</li>
+<li>Sau khi thử xong, tắt công tắc nhóm thử. Công tắc chỉ điều khiển tin thử. Nút <strong>Tắt và hủy đăng ký</strong> rời nhóm thông báo máy chủ. Nút <strong>Thử thông báo trên máy</strong> chỉ thử quyền cục bộ, không kiểm tra Firebase.</li>
+</ol>
+<h3>Mỗi lần anh cần thông báo chung</h3>
+<p>Vào <code>https://abc.vn/abc-thong-bao.php</code> → nhập nội dung và mật khẩu → mở mục <strong>Gửi chung đến các máy đã đăng ký</strong> → gõ chính xác <strong>GUI CHUNG</strong> → bấm <strong>Gửi thông báo chung</strong> một lần. Chỉ mở URL bằng GET không phát thông báo, nhờ vậy bot, trình xem trước liên kết và người lạ không thể kích hoạt gửi hàng loạt.</p>
+<p>Nếu có Terminal, anh có thể chỉ chạy một lệnh. Lệnh <code>send</code> bên dưới <strong>gửi thật</strong>. Khi bỏ tiêu đề và nội dung, PHP dùng <code>ABC_TITLE</code> và <code>ABC_BODY</code> trong chính tệp. Có thể sửa hai hằng này bằng trình soạn thảo UTF-8.</p>
+<pre><code class="language-bash">php abc-thong-bao.php test &quot;ABC Trips&quot; &quot;Máy thử đã nhận được tin.&quot;
+</code></pre>
+<pre><code class="language-bash">php abc-thong-bao.php send &quot;ABC Trips&quot; &quot;Thông tin dịch vụ vừa được cập nhật. Chạm để xem.&quot;
+</code></pre>
+<p>Để gọi từ mã PHP quản trị hiện có, chỉ chạy đoạn sau trong xử lý POST đã kiểm tra quyền nhân viên và chống gửi lặp. Hàm ném Exception khi gặp lỗi. Hãy dùng nhánh test trước.</p>
+<pre><code class="language-php">define('ABC_PUSH_INCLUDE_ONLY', true);
+require_once '/home/USER/public_html/abc-thong-bao.php';
+try {
+    $reply = abcDeliver('test', 'ABC Trips', 'Thông báo thử.', ABC_HOME);
+} catch (Exception $e) {
+    error_log('ABC Trips: ' . $e-&gt;getMessage());
+}
+</code></pre>
+<div class="flow"><table>
+<thead>
+<tr>
+<th>Lựa chọn</th>
+<th>Đối tượng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>check</code></td>
+<td>Firebase xác thực yêu cầu, không chuyển tin</td>
+</tr>
+<tr>
+<td><code>test</code></td>
+<td>Các thiết bị bật nhóm thử <code>abc_trips_test_v1</code>. Có thể có nhiều máy</td>
+</tr>
+<tr>
+<td><code>send</code></td>
+<td>Mọi thiết bị đăng ký <code>abc_trips_public_v1</code>, kể cả máy thử chưa rời nhóm chung</td>
+</tr>
+<tr>
+<td><code>data.url</code></td>
+<td>App cho phép mở <code>https://abc.vn/taxi.html</code> hoặc <code>https://abc.vn/dat-xe-taxi.html</code> từ tệp PHP</td>
+</tr>
+</tbody>
+</table></div>
+<p>Không đưa số điện thoại, mã xác thực, địa chỉ, tên khách hoặc thông tin chuyến riêng lên hai nhóm này. Topic Firebase không có chức năng phân quyền xem nội dung riêng tư. Mã phản hồi từ Firebase chỉ xác nhận yêu cầu được tiếp nhận. Từng máy còn phụ thuộc mạng, quyền và APNs. Khi báo timeout, kiểm tra trước khi gửi lại để tránh tin trùng. Chỉ sử dụng cho tin dịch vụ đã được đồng ý, không tự dùng làm kênh quảng cáo.</p></section>
+<section id="m07"><h2><span>07</span>Kết nối Codemagic</h2><p>Trong ảnh của anh, ứng dụng <strong>thuongmai</strong> đã liên kết kho. Truy cập <a href="https://codemagic.io/apps">Codemagic Applications</a>, bấm <strong>Finish build setup</strong> ở hàng đó. Chọn kiểu cấu hình <strong>codemagic.yaml</strong>, lấy cấu hình từ nhánh master. Sau khi mã đã vào master, tải lại danh sách workflow. Nếu chưa thấy, kiểm tra chữ thường của tên tệp và vị trí cùng cấp pubspec.yaml. Không cần tạo thêm một ứng dụng trùng.</p>
+<h3>Chạy kiểm tra đầu tiên</h3>
+<p>Chọn <strong>Start new build</strong>, nhánh <strong>master</strong>, workflow <strong>01 · Kiểm tra Flutter và iOS Simulator</strong>. Tác vụ lấy thư viện theo lockfile, phân tích, chạy bài thử, cài Pods và dựng ứng dụng cho máy ảo. Nếu bước này lỗi, sửa log lỗi đầu tiên trước khi gửi qua Apple. Đây là bước kiểm tra không cần cấp tài khoản phát hành.</p>
+<h3>Tạo biến cấu hình</h3>
+<p>Trong cài đặt ứng dụng Codemagic, mở <strong>Environment variables</strong>. Có thể dùng biến cấp nhóm nếu đã cấp quyền cho ứng dụng thuongmai. Tạo nhóm và tên biến đúng như bảng. Chọn <strong>Secure</strong> cho hai giá trị Base64. Base64 chỉ là cách biểu diễn dữ liệu, vẫn phải giữ kín.</p>
+<div class="flow"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Key</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>abc_ios</code></td>
+<td><code>ABC_FIREBASE_PROJECT</code></td>
+<td>Project ID chính xác của Firebase</td>
+</tr>
+<tr>
+<td><code>abc_ios</code></td>
+<td><code>ABC_IOS_PLIST_B64</code></td>
+<td>Base64 một dòng của GoogleService-Info.plist</td>
+</tr>
+<tr>
+<td><code>abc_android</code></td>
+<td><code>ABC_FIREBASE_PROJECT</code></td>
+<td>Cùng Project ID</td>
+</tr>
+<tr>
+<td><code>abc_android</code></td>
+<td><code>ABC_ANDROID_JSON_B64</code></td>
+<td>Base64 một dòng của google-services.json</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Windows PowerShell</strong>. Đặt tệp tải từ Firebase trong Downloads. Chạy từng lệnh một và dán ngay vào ô tương ứng trong Codemagic trước khi chạy lệnh tiếp theo. Không đưa dữ liệu vào hội thoại, GitHub hoặc website mã hóa trực tuyến.</p>
+<pre><code class="language-powershell">[Convert]::ToBase64String([IO.File]::ReadAllBytes(&quot;$HOME\Downloads\GoogleService-Info.plist&quot;)) | Set-Clipboard
+</code></pre>
+<pre><code class="language-powershell">[Convert]::ToBase64String([IO.File]::ReadAllBytes(&quot;$HOME\Downloads\google-services.json&quot;)) | Set-Clipboard
+</code></pre>
+<p>Trên Mac dùng <code>base64 &lt; ~/Downloads/GoogleService-Info.plist | tr -d '\n' | pbcopy</code>, rồi làm tương tự với tệp JSON. Không dán khóa JSON của máy chủ vào ô Android. Công cụ <code>tool/firebase_config.py</code> kiểm tra đúng Project ID, Bundle ID hoặc package name trước khi ghi tệp tạm và tự đưa plist vào tài nguyên Runner. Tệp nhạy cảm không được đặt trong danh sách artifacts.</p>
+<h3>Android nội bộ</h3>
+<p>Trong Codemagic → <strong>Code signing identities → Android keystores</strong>, tải khóa ký của anh lên với tên tham chiếu <strong>abc_upload</strong>. Điền keystore password, key alias và key password. Nếu chưa có khóa và chưa từng phát hành bản Android, có thể tạo bằng JDK trên máy tin cậy.</p>
+<pre><code class="language-bash">keytool -genkeypair -v -keystore abc-trips-upload.jks -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+</code></pre>
+<p>Sao lưu khóa và mật khẩu, không commit. Chọn workflow <strong>02 · Android nội bộ · bắt buộc hai quyền</strong>, nhánh master. Khi thành công, vào <strong>Artifacts</strong> lấy APK release đã ký. Bản này dùng nhóm thông báo thật. Nếu trước đó cài bản debug cùng mã gói với chữ ký khác, cần sao lưu thông tin trước khi gỡ bản thử hoặc sử dụng máy thử riêng.</p></section>
+<section id="m08"><h2><span>08</span>Ký iOS trên Codemagic</h2><ol>
+<li>Trong <a href="https://appstoreconnect.apple.com/">App Store Connect</a>, mở <strong>Users and Access → Integrations → App Store Connect API</strong>. Dùng Team Key đã có hoặc tạo khóa cho Codemagic với quyền cần thiết để xem build và tải lên, thường là App Manager. Chủ tài khoản cần cấp quyền API nếu chưa kích hoạt. Ghi <strong>Issuer ID</strong>, <strong>Key ID</strong> và lưu khóa <strong>AuthKey_…p8</strong>. Đây là khóa App Store Connect, tách biệt với khóa APNs ở mục 04.</li>
+<li>Trong Codemagic, mở phần <strong>Integrations</strong> của tài khoản hoặc Team sở hữu ứng dụng. Chọn <strong>App Store Connect / Developer Portal</strong>, thêm integration đúng tên <strong>ABC_TRIPS_ASC</strong>. Dán Issuer ID, Key ID, tải đúng tệp của bước 1. Kiểm tra kết nối và cấp quyền cho ứng dụng thuongmai.</li>
+<li>Vào <strong>Code signing identities → iOS certificates</strong>, tạo hoặc tải lên chứng thư <strong>Apple Distribution</strong> kèm private key dưới dạng .p12 và mật khẩu. Nếu dùng chứng thư sẵn có, bảo đảm private key đi kèm và cùng Apple Team với ABC Trips. Không thu hồi chứng thư của các app khác.</li>
+<li>Vào Apple Developer → <strong>Profiles</strong>, tạo profile phân phối <strong>App Store Connect</strong> cho App ID chính xác <code>com.abc.trips</code> sau khi bật Push Notifications và Associated Domains. Chọn đúng Apple Distribution certificate của bước 3. Trong Codemagic → <strong>iOS provisioning profiles</strong>, tải lên .mobileprovision hoặc lấy profile bằng Fetch từ Apple. Nếu chọn Fetch, xác nhận trạng thái Valid và chứng thư khớp.</li>
+<li>Kiểm tra workflow <strong>03</strong> có <code>app_store_connect: ABC_TRIPS_ASC</code>, <code>distribution_type: app_store</code> và <code>bundle_identifier: com.abc.trips</code>. Không nhập mã Team vào ô Apple ID. Workflow dùng máy Mac, Xcode mới nhất và CocoaPods. Kiểm tra trong log đang dùng Xcode 26 trở lên với SDK phù hợp yêu cầu Apple.</li>
+<li>Hồ sơ ký cần có <code>aps-environment=production</code> và <code>applinks:abc.vn</code>. Tập lệnh <code>tool/check_ipa.py</code> kiểm tra chữ ký, quyền APNs, Associated Domains, Bundle ID và Firebase ngay trong IPA trước bước tải lên. Nếu thiếu quyền, tạo lại profile sau khi sửa App ID rồi cập nhật profile trong Codemagic.</li>
+</ol>
+<p>Chỉ khởi chạy workflow có khóa trên nhánh đã rà soát. Không cấp khóa ký cho pull request lạ từ kho công khai. Cấu hình YAML không tự động chạy tác vụ phát hành khi có người đẩy mã.</p></section>
+<section id="m09"><h2><span>09</span>Gửi bản cập nhật lên Apple</h2><h3>Từ Codemagic đến TestFlight</h3>
+<ol>
+<li>Mở Codemagic → thuongmai → <strong>Start new build</strong>. Chọn nhánh <code>master</code> và workflow <strong>03 · ABC Trips 1.1.0 · App Store Connect</strong>. Đây là thao tác sẽ tải IPA đã ký lên tài khoản Apple kết nối. Kiểm tra đúng kho và bản commit trước khi chạy.</li>
+<li>Bước <strong>Dựng IPA với số build mới</strong> lấy số hiện tại của Apple ID 6802664188 và cộng một. Không chạy hai lượt song song cho cùng ứng dụng. Nếu bản trước dùng số dạng nhiều phần, thay phép tăng số bằng một giá trị nguyên hợp lệ cao hơn theo quy tắc Apple rồi kiểm tra lại.</li>
+<li>Sau khi build xong, mở phần Publishing. Cấu hình <code>auth: integration</code> dùng khóa đã liên kết. Hai tùy chọn <code>submit_to_testflight: false</code> và <code>submit_to_app_store: false</code> để anh tự chọn nhóm thử và tự gửi xét duyệt. Việc tải bản dựng lên App Store Connect diễn ra trong bước publishing.</li>
+<li>Trong App Store Connect, chọn <strong>ABC Trips → TestFlight → iOS</strong>. Đợi trạng thái Processing hoàn tất. Trả lời phần khai báo tuân thủ mã hóa theo thực tế. Nếu hiện Missing Compliance, mở bản dựng để xử lý trước khi phân phối thử.</li>
+<li>Vào <strong>Internal Testing</strong>, tạo hoặc chọn nhóm có tài khoản của anh, thêm bản 1.1.0. Trên iPhone mở TestFlight và cập nhật ABC Trips. Mở app, bật quyền, đăng ký tin và thử mục 06. Kiểm tra thêm trường hợp từ chối cả hai quyền vẫn đặt xe bằng tay được.</li>
+<li>Nếu không thấy bản dựng, kiểm tra đúng Team, số Apple ID, nhật ký Publishing và email Apple gửi về lỗi xử lý. Bản dựng thất bại có thể đã dùng số build. Không tải lại cùng một số đã được Apple nhận.</li>
+</ol>
+<h3>Từ TestFlight đến App Review</h3>
+<ul>
+<li>Trong <strong>Apps → ABC Trips → App Store</strong>, bấm dấu cộng tạo <strong>phiên bản iOS 1.1.0</strong> trong bản ghi hiện có. Gắn build 1.1.0 đã kiểm tra ở trên. Giữ bản đang phân phối cho đến khi bản mới được duyệt.</li>
+<li>Cập nhật ảnh màn hình thật, thông tin hỗ trợ và chính sách quyền riêng tư. Rà soát <strong>App Privacy</strong> theo dữ liệu thực tế của biểu mẫu, vị trí, mã đăng ký, Firebase và mã theo dõi bên trong website. Không dùng lại khai báo cũ nếu luồng dữ liệu thay đổi.</li>
+<li>Điền App Review Information và hướng dẫn vào trang đặt xe. Nếu có phần bắt buộc đăng nhập, cung cấp tài khoản thử an toàn trong App Store Connect. Nếu cho tạo tài khoản, kiểm tra quy trình xóa tài khoản. Chọn phát hành thủ công để tự kiểm tra sau duyệt.</li>
+<li>Bấm <strong>Add for Review</strong>, kiểm tra bản tóm tắt, rồi <strong>Submit for Review</strong>. Tài khoản Apple của anh là nơi xác nhận gửi xét duyệt. Apple quyết định kết quả. Cần kiểm tra giá trị sử dụng ngoài phần WebView theo quy định 4.2.</li>
+</ul>
+<p><strong>Gợi ý nội dung “Có gì mới”</strong></p>
+<blockquote>
+<p>ABC Trips hỗ trợ điền điểm đón bằng vị trí hiện tại sau khi bạn xác nhận. Bạn có thể nhập địa chỉ thủ công, chọn nhận thông báo dịch vụ và chạm thông báo để mở nhanh trang taxi.</p>
+</blockquote>
+<p><strong>Gợi ý ghi chú cho người duyệt</strong></p>
+<blockquote>
+<p>Mở ABC Trips và chọn Tiếp tục đặt xe để dùng dịch vụ mà không cần cấp quyền. Chọn Điểm đón nếu muốn điền tọa độ sau khi xác nhận. Trong Thông báo, người dùng có thể đăng ký nhận tin, tự thử thông báo cục bộ hoặc hủy đăng ký. Không cần gửi đơn đặt xe thật để kiểm tra các thao tác này.</p>
+</blockquote></section>
+<section id="m10"><h2><span>10</span>Mở ứng dụng từ liên kết abc.vn</h2><p>Chạm thông báo được xử lý bằng mã Flutter. Để chạm vào đường dẫn HTTPS trong email hoặc tin nhắn cũng mở được app, cần xác minh quyền sở hữu tên miền. Bước này độc lập với việc gửi bằng PHP.</p>
+<p>Người dùng đã cài và cho phép mở các liên kết được hỗ trợ có thể chạm vào <a href="https://abc.vn/taxi.html">https://abc.vn/taxi.html</a> trong tin nhắn, email hoặc ghi chú. Máy chưa cài app vẫn vào website. Hệ điều hành của điện thoại quyết định mở app hay trình duyệt. Không cần thêm JavaScript tự chuyển hướng khi tải trang.</p>
+<h3>Android · Lấy đúng SHA-256</h3>
+<ul>
+<li><strong>Bản debug tự dựng</strong> dùng chứng thư debug của máy tính đang dựng. Chạy lệnh bên dưới sau khi dựng lần đầu và tìm dòng SHA-256 ở đúng biến thể.</li>
+<li><strong>Bản APK tự ký phát hành</strong> dùng chứng thư ký tệp APK thực tế. Có thể dùng <code>apksigner verify --print-certs ten.apk</code> trong Android SDK Build Tools.</li>
+<li><strong>Bản cài từ Google Play</strong> lấy trong Play Console → App integrity → App signing → <strong>App signing key certificate → SHA-256</strong>. Chứng thư dùng để tải AAB lên có thể khác chữ ký cuối do Play cấp cho người dùng. Khi đổi chứng thư còn nhiều bản đang hoạt động, dùng nhiều giá trị <code>--sha256</code> hợp lệ.</li>
+<li>Chỉ xác minh chứng thư do anh quản lý trên tên miền thật. Nên tách bản debug ra tên miền thử và ứng dụng thử. Không thêm chữ ký test công khai vào liên kết phát hành.</li>
+</ul>
+<pre><code class="language-bash">cd android
+./gradlew :app:signingReport
+cd ..
+</code></pre>
+<p>Trên Windows dùng <code>gradlew.bat :app:signingReport</code> ở thư mục android. SHA-256 hợp lệ có 32 cặp hex. Có thể giữ hoặc bỏ dấu hai chấm.</p>
+<h3>iOS · Kiểm tra App ID Prefix</h3>
+<p>Lấy giá trị trước dấu chấm trong <code>application-identifier</code> của app đã ký, thường là Team ID gồm 10 ký tự. Trường đầy đủ có dạng <code>ABCDEFGHIJ.com.abc.trips</code>. Trên Mac, sau khi dựng bản đã ký có thể kiểm tra bằng lệnh sau, thay đường dẫn nếu dùng Archive.</p>
+<pre><code class="language-bash">codesign -d --entitlements :- build/ios/iphoneos/Runner.app
+</code></pre>
+<h3>Tạo và đưa hai tệp lên website</h3>
+<p>Dùng Python 3 tại gốc dự án, thay các giá trị trong dấu nháy bằng thông tin thực. Công cụ tự kiểm tra độ dài và tạo thư mục mới <code>deploy/.well-known</code>. Nếu chưa có thông tin của một nền tảng, có thể chỉ sửa và triển khai riêng tệp mẫu của nền tảng đã có. Không đưa tệp còn chữ REPLACE lên website.</p>
+<pre><code class="language-bash">python3 tool/associate.py --team 'APP_ID_PREFIX' --sha256 'SHA256_THUC_TE'
+</code></pre>
+<ol>
+<li>Bật hiển thị tệp ẩn trong trình quản lý file. Nếu abc.vn đã có hai tệp này cho app khác, sao lưu rồi ghép thêm phần tử trong mảng JSON tương ứng để giữ các app cũ. Không ghi đè cấu hình đang dùng của app khác.</li>
+<li>Chép đúng <code>deploy/.well-known/assetlinks.json</code> và <code>deploy/.well-known/apple-app-site-association</code> vào <code>.well-known</code> ngay bên dưới gốc website. Tệp Apple <strong>không có đuôi .json</strong>. Không tải cả thư mục dự án lên web.</li>
+<li>Mở ẩn danh hoặc dùng cURL. Cả hai phải trả <strong>HTTP 200</strong> với nội dung JSON đúng kiểu <code>application/json</code> qua HTTPS. Không chuyển hướng www, không yêu cầu đăng nhập, không trả captcha hoặc HTML. Nếu dùng Apache, cho phép hai tệp này đi qua trước quy tắc rewrite CMS và đặt ForceType application/json cho tệp Apple.</li>
+<li>Kiểm tra Android và iPhone sau khi máy chủ đã công bố thành công. Hệ thống có thể lưu cấu hình cũ trong bộ nhớ đệm.</li>
+</ol>
+<pre><code class="language-bash">curl -i https://abc.vn/.well-known/assetlinks.json
+curl -i https://abc.vn/.well-known/apple-app-site-association
+
+# Android 12 trở lên, kết nối ADB
+adb shell pm verify-app-links --re-verify vn.abc.trips
+# Chờ quá trình xác minh, sau đó kiểm tra abc.vn có trạng thái verified
+adb shell pm get-app-links vn.abc.trips
+adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'https://abc.vn/taxi.html?source=link_test'
+</code></pre>
+<p>Trên iPhone thật, cài lại bản ký phù hợp nếu cần, gửi liên kết vào Ghi chú hoặc Tin nhắn rồi chạm từ đó. Nhấn giữ để xem có mục mở bằng ABC Trips. Gõ địa chỉ trực tiếp hoặc chạm liên kết cùng tên miền khi đang xem Safari có thể tiếp tục ở Safari. Một số trình duyệt nhúng trong ứng dụng mạng xã hội cũng giữ người dùng trong trình duyệt của họ.</p>
+<p><strong>Phạm vi.</strong> Các liên kết vào app có tên miền chính xác <code>abc.vn</code> qua HTTPS. Danh sách gồm 16 trang taxi và hai nhóm bài viết <code>/tin-tuc-taxi/*.html</code>, <code>/dich-vu-taxi/*.html</code>. Đường dẫn và tham số hợp lệ được giữ lại. Khi muốn thêm một đường dẫn, sửa đồng bộ <code>lib/links.dart</code>, <code>android/app/src/main/AndroidManifest.xml</code> và mẫu Apple. Tạo lại tệp trên tên miền và chạy <code>flutter test</code>. Đường dẫn nhận từ API thông báo được giới hạn hẹp hơn trong <code>push-api/api.mjs</code>.</p></section>
+<section id="m11"><h2><span>11</span>Kiểm tra trước khi giao cho khách</h2><div class="flow"><table>
+<thead>
+<tr>
+<th>Thử nghiệm</th>
+<th>Kết quả cần thấy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Android nội bộ thiếu một quyền hoặc tắt định vị toàn máy</td>
+<td>Màn hình kiểm tra xuất hiện, chưa thao tác được trang taxi</td>
+</tr>
+<tr>
+<td>Android đã cấp cả hai, sau đó tắt một quyền trong Cài đặt</td>
+<td>Quay lại app sẽ kiểm tra lại. Bật lại và kiểm tra tiếp</td>
+</tr>
+<tr>
+<td>iPhone bản cửa hàng từ chối cả hai</td>
+<td>Có thể bấm Tiếp tục đặt xe, tự nhập địa chỉ</td>
+</tr>
+<tr>
+<td>Bấm Điểm đón</td>
+<td>Hiện tọa độ và sai số, cần xác nhận mới điền <code>diemdon_taxi</code>. Không gửi đơn tự động</td>
+</tr>
+<tr>
+<td>Thử thông báo cục bộ</td>
+<td>Hiện thông báo từ chính điện thoại. Chạm mở trang taxi</td>
+</tr>
+<tr>
+<td>Hai máy, chỉ máy A tham gia nhóm thử</td>
+<td>Gửi test chỉ A nhận. Gửi chung chỉ thực hiện khi có nội dung hợp lệ cho mọi máy</td>
+</tr>
+<tr>
+<td>App ở tiền cảnh, nền, đã đóng bình thường</td>
+<td>Mỗi lượt thử nhận một thông báo, chạm mở đúng trang. Không dùng chức năng Buộc dừng để mô phỏng</td>
+</tr>
+<tr>
+<td>Mở link taxi qua Tin nhắn</td>
+<td>Sau khi xác minh tên miền, app mở và giữ tham số hợp lệ. Máy chưa cài vào web</td>
+</tr>
+<tr>
+<td>Tắt và hủy đăng ký</td>
+<td>Sau khi hủy được xác nhận, điện thoại rời các nhóm nhận tin máy chủ</td>
+</tr>
+<tr>
+<td>Tải lại, mất mạng, quay lại, nhập form</td>
+<td>Kiểm tra lại form, ngày giờ, liên kết, mã JS chính và tổng đài trước khi lên cửa hàng</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Khi có lỗi</h3>
+<div class="flow"><table>
+<thead>
+<tr>
+<th>Hiện tượng</th>
+<th>Cách kiểm tra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Codemagic không thấy workflow</td>
+<td><code>codemagic.yaml</code> nằm ngay gốc master, chữ thường, cùng cấp pubspec.yaml. Tải lại cấu hình sau khi merge</td>
+</tr>
+<tr>
+<td>Thiếu biến hoặc sai Project ID</td>
+<td>Đúng nhóm abc_ios hay abc_android, biến có giá trị Base64 một dòng, đúng tệp client, Project ID là chuỗi của dự án</td>
+</tr>
+<tr>
+<td>IPA báo thiếu quyền</td>
+<td>Kiểm tra đúng com.abc.trips, App ID của Team, profile vừa tạo sau khi thêm quyền. Profile cần chữ ký Apple Distribution khớp</td>
+</tr>
+<tr>
+<td>Lỗi 401 hoặc 403 khi tải Apple</td>
+<td>Kiểm tra đúng integration, Issuer ID, Key ID và quyền API trong App Store Connect. Kiểm tra thỏa thuận đang chờ</td>
+</tr>
+<tr>
+<td>Không hiện nút Bật thông báo từ máy chủ</td>
+<td>Đang dùng bản thử không có ABC_PUSH. Dùng workflow 02 hoặc 03. Nếu đã đăng ký thì nút đổi thành Đồng bộ lại</td>
+</tr>
+<tr>
+<td>iPhone chưa nhận mã APNs</td>
+<td>Thử iPhone thật. Kiểm tra APNs Production, provisioning profile, quyền, mạng rồi bấm Đồng bộ lại</td>
+</tr>
+<tr>
+<td>Bấm Mở cài đặt mà GPS vẫn tắt</td>
+<td>Kiểm tra Dịch vụ định vị toàn máy và quyền khi sử dụng cho ABC Trips. Android kiểm tra cả kênh thông báo Chuyến xe</td>
+</tr>
+<tr>
+<td>HTTP 403 hoặc 503 khi mở PHP</td>
+<td>Kiểm tra HTTPS qua proxy, session.save_path ghi được, module OpenSSL và session. Không tắt kiểm tra HTTPS</td>
+</tr>
+<tr>
+<td>PHP báo không đọc được tệp</td>
+<td>Kiểm tra đường dẫn thực, owner, open_basedir và quyền đọc của PHP web. Tệp JSON không được là liên kết tượng trưng</td>
+</tr>
+<tr>
+<td>cURL 6, 7, 28 hoặc 60</td>
+<td>Kiểm tra DNS, cổng 443 đi ra, thời gian chờ, chứng thư CA và phiên bản TLS. Không tắt SSL_VERIFY</td>
+</tr>
+<tr>
+<td>OAuth 400/401</td>
+<td>Kiểm tra JSON service_account, private_key nguyên bản, tài khoản còn hiệu lực và đồng hồ máy chủ</td>
+</tr>
+<tr>
+<td>FCM 403 hoặc 404</td>
+<td>Kiểm tra API V1, quyền cloudmessaging.messages.create, Project ID trong JSON và hai ứng dụng. Gửi đúng dự án</td>
+</tr>
+<tr>
+<td>FCM tiếp nhận nhưng không hiện</td>
+<td>Đúng nhóm thử hay chung, Firebase cùng dự án, bản 1.1.0 đã đăng ký, ứng dụng không bị buộc dừng, Focus, tiết kiệm pin, APNs và dịch vụ Google Play</td>
+</tr>
+<tr>
+<td>Đã có tin nhưng chưa mở đúng trang</td>
+<td>So sánh đích được chọn với <code>data.url</code>, quyền bản nội bộ, phiên đăng nhập, quy tắc redirect trên abc.vn</td>
+</tr>
+<tr>
+<td>Gặp trang đăng nhập, thanh toán hoặc popup không tải</td>
+<td>Thử chính trang trên thiết bị thật, kiểm tra WebView, cookie và chính sách nhà cung cấp. Không bỏ xác minh HTTPS</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Ranh giới đã kiểm tra</h3>
+<p>Bộ mã có kiểm tra điều kiện cấp quyền, giao diện màn hình nhỏ, URL nhận tin, chèn đúng dữ liệu vào form và cấu trúc gói gửi PHP. Những bài thử này chạy cục bộ. Vẫn cần thực hiện đầy đủ các thử nghiệm thiết bị với chứng thư Apple, khóa Firebase, máy chủ và tài khoản của anh. Không có khóa thật hoặc tài khoản người dùng nào được đóng gói.</p></section>
+<section id="m12"><h2><span>12</span>Tệp cần biết và tài liệu</h2><div class="flow"><table>
+<thead>
+<tr>
+<th>Tệp</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lib/access.dart</code> và <code>lib/main.dart</code></td>
+<td>Kiểm tra quyền, điều hướng, vị trí, giao diện và WebView</td>
+</tr>
+<tr>
+<td><code>lib/push.dart</code>, <code>lib/links.dart</code></td>
+<td>Đăng ký nhóm, xử lý token, tin foreground, chạm khi đang chạy hoặc khởi động và danh sách URL</td>
+</tr>
+<tr>
+<td><code>website/abc-thong-bao.php</code></td>
+<td>Trang quản trị và lệnh gửi, dùng được với PHP 5.6 khi có đủ extension</td>
+</tr>
+<tr>
+<td><code>tool/test_php.php</code></td>
+<td>Kiểm tra payload, mật khẩu và chữ ký thử nếu có OpenSSL, không gửi tin thật</td>
+</tr>
+<tr>
+<td><code>codemagic.yaml</code> và <code>.github/workflows/flutter.yml</code></td>
+<td>Cấu hình chạy tự động</td>
+</tr>
+<tr>
+<td><code>tool/firebase_config.py</code>, <code>tool/signing_android.py</code>, <code>tool/check_ipa.py</code></td>
+<td>Nạp cấu hình, chuẩn bị khóa ký Android, kiểm tra IPA</td>
+</tr>
+<tr>
+<td><code>website/.well-known</code>, <code>tool/associate.py</code></td>
+<td>Tạo liên kết Android và Apple</td>
+</tr>
+<tr>
+<td><code>push-api/</code>, <code>website/private/</code></td>
+<td>Lựa chọn nâng cao gửi theo từng chuyến. Không cần triển khai để dùng PHP gửi chung</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Tự kiểm tra tại máy phát triển</h3>
+<pre><code class="language-bash">flutter pub get --enforce-lockfile
+flutter analyze --no-pub
+flutter test --no-pub
+php -l website/abc-thong-bao.php
+php tool/test_php.php
+flutter run
+</code></pre>
+<p>Nếu muốn gửi riêng xác nhận, thay đổi lịch hoặc thông báo tài xế đến cho đúng một khách, đọc <code>push-api/GUI-RIENG.md</code>. Hệ thống đó có Node.js 24, SQLite, khóa thiết bị, vé dùng một lần và ví dụ tích hợp backend PHP 8. Hai workflow phát hành hiện tại chỉ bật Firebase gửi chung. Không sửa topic để gửi dữ liệu của khách.</p>
+<h3>Tài liệu nhà cung cấp</h3>
+<p><a href="https://developer.apple.com/app-store/review/guidelines/">Quy định App Store</a> · <a href="https://developer.apple.com/news/upcoming-requirements/">Apple SDK tối thiểu</a> · <a href="https://firebase.google.com/docs/cloud-messaging/flutter/client">Firebase trên Flutter</a> · <a href="https://firebase.google.com/docs/cloud-messaging/send-topic-messages">FCM gửi theo nhóm</a> · <a href="https://firebase.google.com/docs/cloud-messaging/auth-server">OAuth 2.0 cho FCM</a> · <a href="https://docs.codemagic.io/yaml-quick-start/building-a-flutter-app/">Codemagic Flutter</a> · <a href="https://docs.codemagic.io/yaml-code-signing/signing-android/">Ký Android</a> · <a href="https://docs.codemagic.io/yaml-publishing/app-store-connect/">App Store Connect</a> · <a href="https://docs.github.com/en/actions/get-started/quickstart">GitHub Actions</a> · <a href="https://www.php.net/eol.php">Các phiên bản PHP hết hỗ trợ</a></p></section><div class="end">ABC Trips · Tài liệu triển khai<a href="#top">Về đầu trang ↑</a></div>
+</main></div>
+<script>
+const details=document.querySelector('details'),links=[...document.querySelectorAll('nav a')],sections=[...document.querySelectorAll('section')];
+if(innerWidth<=780)details.open=false;
+function current(){let idx=0;sections.forEach((e,i)=>{if(e.getBoundingClientRect().top<=90)idx=i});links.forEach((a,i)=>a.classList.toggle('active',idx===i))}
+addEventListener('scroll',current,{passive:true});current();
+document.querySelectorAll('pre').forEach(pre=>{
+ const code=pre.querySelector('code'),box=document.createElement('div'),btn=document.createElement('button'),tag=document.createElement('span');
+ box.className='example';pre.before(box);box.append(tag,btn,pre);tag.textContent=code.className.replace('language-','')||'Mẫu';btn.textContent='Sao chép';
+ btn.onclick=async()=>{try{await navigator.clipboard.writeText(code.textContent);btn.textContent='Đã chép'}catch{const range=document.createRange();range.selectNodeContents(code);const sel=getSelection();sel.removeAllRanges();sel.addRange(range);btn.textContent='Đã chọn mã'}setTimeout(()=>btn.textContent='Sao chép',2200)};
+});
+</script></html>

@@ -1,0 +1,98 @@
+workflows:
+  abc-check:
+    name: "01 · Kiểm tra Flutter và iOS Simulator"
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: 3.38.9
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Kiểm tra mã và bài thử
+        script: |
+          set -eu
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-pub
+          flutter test --no-pub
+      - name: Dựng ứng dụng cho máy ảo, không cần chữ ký
+        script: |
+          set -eu
+          cd ios && pod install --repo-update && cd ..
+          flutter build ios --simulator --debug --no-pub --dart-define=ABC_STORE=true
+    artifacts:
+      - build/ios/iphonesimulator/*.app
+
+  abc-android-internal:
+    name: "02 · Android nội bộ · bắt buộc hai quyền"
+    instance_type: linux_x2
+    max_build_duration: 60
+    environment:
+      groups:
+        - abc_android
+      android_signing:
+        - abc_upload
+      flutter: 3.38.9
+      java: 17
+    scripts:
+      - name: Chuẩn bị Android và Firebase
+        script: |
+          set -eu
+          python3 tool/firebase_config.py android
+          python3 tool/signing_android.py
+          chmod +x android/gradlew
+          flutter pub get --enforce-lockfile
+      - name: Kiểm tra và dựng APK
+        script: |
+          set -eu
+          flutter analyze --no-pub
+          flutter test --no-pub
+          flutter build apk --release --no-pub --build-number=$((PROJECT_BUILD_NUMBER+2)) --dart-define=ABC_PUSH=true --dart-define=ABC_REQUIRE_BOTH=true
+    artifacts:
+      - build/app/outputs/flutter-apk/*-release.apk
+
+  abc-ios-store:
+    name: "03 · ABC Trips 1.1.0 · App Store Connect"
+    instance_type: mac_mini_m2
+    max_build_duration: 75
+    integrations:
+      app_store_connect: ABC_TRIPS_ASC
+    environment:
+      groups:
+        - abc_ios
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.abc.trips
+      vars:
+        APP_STORE_APPLE_ID: "6802664188"
+      flutter: 3.38.9
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Xác minh Firebase và mã nguồn
+        script: |
+          set -eu
+          python3 tool/firebase_config.py ios
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-pub
+          flutter test --no-pub
+      - name: Cài Pods và gán hồ sơ phân phối
+        script: |
+          set -eu
+          (cd ios && pod install --repo-update)
+          xcode-project use-profiles
+      - name: Dựng IPA với số build mới
+        script: |
+          set -eu
+          LAST="$(app-store-connect get-latest-build-number "$APP_STORE_APPLE_ID")"
+          case "$LAST" in ''|*[!0-9]*) echo "Kiểm tra số build hiện tại trên App Store Connect"; exit 1;; esac
+          flutter build ipa --release --no-pub --build-number="$((LAST+1))" --export-options-plist="$HOME/export_options.plist" --dart-define=ABC_STORE=true --dart-define=ABC_REQUIRE_BOTH=false --dart-define=ABC_PUSH=true
+          python3 tool/check_ipa.py
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/archive/*.xcarchive/dSYMs/*.dSYM
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
