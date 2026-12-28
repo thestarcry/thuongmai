@@ -1,0 +1,25 @@
+[Unit]
+Description=ABC Trips notifications
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=abctrips
+Group=abctrips
+WorkingDirectory=/srv/abc-trips/push-api
+EnvironmentFile=/etc/abc-trips/config.env
+ExecStart=/usr/bin/node server.mjs
+Restart=on-failure
+RestartSec=5
+StateDirectory=abc-trips
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/abc-trips
+
+[Install]
+WantedBy=multi-user.target

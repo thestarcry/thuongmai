@@ -1,0 +1,118 @@
+{
+  "info": {
+    "name": "ABC Trips • Gửi tin chuyến xe",
+    "description": "Dùng Postman Desktop với SSH forward cổng 18787 hoặc trên máy chủ. Đặt ADMIN_KEY, DEVICE_ID và BOOKING_ID ở biến môi trường cá nhân.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "root",
+      "value": "http://127.0.0.1:18787/v1"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 · Sức khỏe",
+      "request": {
+        "method": "GET",
+        "url": "{{root}}/health"
+      }
+    },
+    {
+      "name": "02 · Kiểm tra thử",
+      "request": {
+        "method": "POST",
+        "url": "{{root}}/send",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{ADMIN_KEY}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deviceId\": \"{{DEVICE_ID}}\",\n  \"title\": \"ABC Trips\",\n  \"body\": \"Thử thông báo từ máy chủ. Chạm để mở trang đặt xe.\",\n  \"url\": \"https://abc.vn/taxi.html?source=push_test\",\n  \"dryRun\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "03 · Gửi thật đến một máy",
+      "request": {
+        "method": "POST",
+        "url": "{{root}}/send",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{ADMIN_KEY}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"deviceId\": \"{{DEVICE_ID}}\",\n  \"title\": \"ABC Trips\",\n  \"body\": \"Thử thông báo từ máy chủ. Chạm để mở trang đặt xe.\",\n  \"url\": \"https://abc.vn/taxi.html?source=push_test\",\n  \"dryRun\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "04 · Gửi thật theo mã chuyến đã liên kết",
+      "request": {
+        "method": "POST",
+        "url": "{{root}}/send",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{ADMIN_KEY}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"bookingId\": \"{{BOOKING_ID}}\",\n  \"title\": \"ABC Trips\",\n  \"body\": \"Thử thông báo từ máy chủ. Chạm để mở trang đặt xe.\",\n  \"url\": \"https://abc.vn/taxi.html?trip={{BOOKING_ID}}\",\n  \"dryRun\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
