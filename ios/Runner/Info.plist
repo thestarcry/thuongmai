@@ -54,7 +54,7 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
-        <string>remote-notification</string>
+		<string>remote-notification</string>
 	</array>
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<true/>
@@ -64,5 +64,26 @@
 	<string>Chọn ảnh để gửi qua biểu mẫu của ABC Trips.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Ghi âm khi bạn chọn quay video để gửi trên biểu mẫu ABC Trips.</string>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneClassName</key>
+					<string>UIWindowScene</string>
+					<key>UISceneConfigurationName</key>
+					<string>flutter</string>
+					<key>UISceneDelegateClassName</key>
+					<string>FlutterSceneDelegate</string>
+					<key>UISceneStoryboardFile</key>
+					<string>Main</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
 </dict>
 </plist>

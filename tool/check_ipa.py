@@ -7,6 +7,12 @@ with tempfile.TemporaryDirectory() as tmp:
     app,=list(pathlib.Path(tmp,'Payload').glob('*.app'))
     def plist(filename):return plistlib.loads((app/filename).read_bytes())
     info=plist('Info.plist')
+    scenes = info.get('UIApplicationSceneManifest', {}).get('UISceneConfigurations', {}).get('UIWindowSceneSessionRoleApplication', [])
+    if not scenes or scenes[0].get('UISceneDelegateClassName') != 'FlutterSceneDelegate' or scenes[0].get('UISceneStoryboardFile') != 'Main':
+        raise SystemExit('IPA thiếu cấu hình UIScene cho ABC Trips. Dừng tải lên.')
+    if not any(app.rglob('Main.storyboardc')):
+        raise SystemExit('IPA thiếu Main.storyboardc')
+    print('UIScene OK, build', info['CFBundleVersion'])
     fb=plist('GoogleService-Info.plist')
     if info['CFBundleIdentifier']!='com.abc.trips' or fb['BUNDLE_ID']!=info['CFBundleIdentifier'] or fb['PROJECT_ID']!=os.environ['ABC_FIREBASE_PROJECT']:
         raise SystemExit('Sai cấu hình Firebase hoặc Bundle ID')
