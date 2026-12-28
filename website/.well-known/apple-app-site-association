@@ -1,0 +1,31 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "8Q45PPVGBF.com.abc.trips"
+        ],
+        "components": [
+          { "/": "/taxi.html" },
+          { "/": "/dat-xe-taxi.html" },
+          { "/": "/dang-nhap-dich-vu-taxi.html" },
+          { "/": "/dang-ky-dich-vu-taxi.html" },
+          { "/": "/lien-he-taxi.html" },
+          { "/": "/bang-gia-taxi.html" },
+          { "/": "/dich-vu-taxi.html" },
+          { "/": "/tin-tuc-taxi.html" },
+          { "/": "/gioi-thieu-taxi.html" },
+          { "/": "/dich-vu-taxi-di-tinh.html" },
+          { "/": "/danh-sach-xe-taxi.html" },
+          { "/": "/danh-sach-tai-xe-taxi.html" },
+          { "/": "/doi-ngu-taxi.html" },
+          { "/": "/doi-tac-taxi.html" },
+          { "/": "/cau-hoi-thuong-gap-taxi.html" },
+          { "/": "/danh-gia-khach-hang-taxi.html" },
+          { "/": "/tin-tuc-taxi/*.html" },
+          { "/": "/dich-vu-taxi/*.html" }
+        ]
+      }
+    ]
+  }
+}
