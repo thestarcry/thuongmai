@@ -17,10 +17,13 @@ workflows:
       - name: Dựng ứng dụng cho máy ảo, không cần chữ ký
         script: |
           set -eu
-          cd ios && pod install --repo-update && cd ..
-          flutter build ios --simulator --debug --no-pub --dart-define=ABC_STORE=true
+          xcodebuild -version
+          flutter build ios --simulator --debug --config-only --no-pub --dart-define=ABC_STORE=true
+          (cd ios && pod install --repo-update)
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$PWD/build/abc-sim" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
+          test -d build/abc-sim/Build/Products/Debug-iphonesimulator/Runner.app
     artifacts:
-      - build/ios/iphonesimulator/*.app
+      - build/abc-sim/Build/Products/Debug-iphonesimulator/Runner.app
 
   abc-android-internal:
     name: "02 · Android nội bộ · bắt buộc hai quyền"
