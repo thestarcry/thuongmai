@@ -99,3 +99,47 @@ workflows:
         auth: integration
         submit_to_testflight: false
         submit_to_app_store: false
+
+  abc-android-store:
+    name: "04 · ABC Trips 1.1.0 · Google Play Store"
+    instance_type: linux_x2
+    max_build_duration: 60
+    environment:
+      groups:
+        - abc_android
+      android_signing:
+        - abc_upload
+      vars:
+        ANDROID_BUILD_NUMBER: "100"
+      flutter: 3.38.9
+      java: 17
+    scripts:
+      - name: Chuẩn bị Android và Firebase
+        script: |
+          set -eu
+          python3 tool/firebase_config.py android
+          python3 tool/signing_android.py
+          chmod +x android/gradlew
+          flutter pub get --enforce-lockfile
+
+      - name: Kiểm tra mã nguồn
+        script: |
+          set -eu
+          flutter analyze --no-pub
+          flutter test --no-pub
+
+      - name: Build AAB phát hành Google Play
+        script: |
+          set -eu
+          flutter build appbundle \
+            --release \
+            --no-pub \
+            --build-name=1.1.0 \
+            --build-number="$ANDROID_BUILD_NUMBER" \
+            --dart-define=ABC_STORE=true \
+            --dart-define=ABC_PUSH=true \
+            --dart-define=ABC_REQUIRE_BOTH=false
+
+    artifacts:
+      - build/app/outputs/bundle/release/*.aab
+      - build/app/outputs/mapping/release/mapping.txt
