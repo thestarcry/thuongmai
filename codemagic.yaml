@@ -27,7 +27,7 @@ workflows:
 
   abc-android-internal:
     name: "02 · Android nội bộ · bắt buộc hai quyền"
-    instance_type: linux_x2
+    instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
       groups:
