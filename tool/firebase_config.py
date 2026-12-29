@@ -4,7 +4,7 @@ from pathlib import Path
 import sys, os, json, plistlib, base64
 root=Path(__file__).resolve().parents[1]
 ios='com.abc.trips'
-android='vn.abc.trips'
+android='com.abc.trips'
 def stop(msg): raise SystemExit(msg)
 def read(var,path):
     value=os.environ.get(var)
